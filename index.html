@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eagle AI Helper (독수리 AI 도우미)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #007bff; /* Blue */
+            --secondary-color: #6c757d; /* Gray */
+            --background-color: #f8f9fa; /* Light gray */
+            --user-message-bg: #e0f7fa; /* Light cyan */
+            --ai-message-bg: #f1f8e9; /* Light green */
+            --border-color: #dee2e6;
+            --font-color: #343a40;
+            --input-bg: #ffffff;
+            --button-hover-bg: #0056b3;
+            --loading-color: #ffc107; /* Yellow */
+            --code-bg: #e9ecef;
+            --code-border: #ced4da;
+            --modal-bg: rgba(0, 0, 0, 0.6);
+            --modal-content-bg: #fff;
+        }
+
+        body {
+            font-family: 'Roboto', 'Noto Sans KR', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: var(--background-color);
+            color: var(--font-color);
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative; /* For positioning settings button */
+        }
+
+        header .eagle-icon {
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+
+        #settings-button {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 5px;
+            transition: background-color 0.2s ease;
+        }
+
+        #settings-button:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        #chat-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            scroll-behavior: smooth;
+            background-color: #fff;
+            margin: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-bubble {
+            display: flex;
+            margin-bottom: 1rem;
+            max-width: 85%;
+            word-wrap: break-word;
+        }
+
+        .message-content {
+            padding: 0.9rem 1.2rem;
+            border-radius: 20px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            font-size: 0.95rem;
+        }
+
+        .user-message {
+            margin-left: auto;
+            justify-content: flex-end; /* Align icon to the right if added */
+        }
+
+        .user-message .message-content {
+            background-color: var(--user-message-bg);
+            color: var(--font-color);
+            border-bottom-right-radius: 5px;
+        }
+
+        .ai-message {
+            margin-right: auto;
+            justify-content: flex-start; /* Align icon to the left if added */
+        }
+
+        .ai-message .message-content {
+            background-color: var(--ai-message-bg);
+            color: var(--font-color);
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-content p {
+            margin: 0 0 0.5em 0;
+        }
+        .message-content p:last-child {
+            margin-bottom: 0;
+        }
+        .message-content strong {
+            font-weight: 700;
+        }
+        .message-content em {
+            font-style: italic;
+        }
+        .message-content ul, .message-content ol {
+            margin: 0.5em 0 0.5em 1.5em;
+            padding: 0;
+        }
+        .message-content li {
+            margin-bottom: 0.3em;
+        }
+        .message-content pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--code-border);
+            border-radius: 5px;
+            padding: 0.8em;
+            overflow-x: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 0.8em 0;
+        }
+        .message-content code {
+            font-family: monospace;
+            background-color: var(--code-bg);
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+        }
+        .message-content a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        .message-content a:hover {
+            text-decoration: underline;
+        }
+
+
+        #input-area {
+            display: flex;
+            padding: 1rem;
+            background-color: var(--input-bg);
+            border-top: 1px solid var(--border-color);
+            gap: 10px;
+            align-items: flex-end; /* Align items to the bottom */
+            box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        #user-input {
+            flex-grow: 1;
+            border: 1px solid var(--border-color);
+            border-radius: 25px;
+            padding: 0.8rem 1.2rem;
+            font-size: 1rem;
+            resize: none; /* Disable manual resize */
+            min-height: 45px; /* Minimum height for single line */
+            max-height: 150px; /* Max height before scrolling */
+            overflow-y: auto; /* Enable scroll when max-height is reached */
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+            font-family: 'Roboto', 'Noto Sans KR', sans-serif;
+            transition: border-color 0.2s ease;
+        }
+
+        #user-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+        }
+
+        #send-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%; /* Make it circular */
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            flex-shrink: 0; /* Prevent button from shrinking */
+        }
+
+        #send-button:hover {
+            background-color: var(--button-hover-bg);
+            transform: scale(1.05);
+        }
+
+        #send-button:disabled {
+            background-color: var(--secondary-color);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #loading-indicator {
+            text-align: center;
+            padding: 0.5rem;
+            color: var(--loading-color);
+            font-style: italic;
+            display: none; /* Hidden by default */
+            margin-top: -0.5rem; /* Pull it up a bit */
+            font-size: 0.9em;
+        }
+
+        /* --- API Key Modal Styles --- */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 100; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: var(--modal-bg); /* Black w/ opacity */
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background-color: var(--modal-content-bg);
+            margin: auto;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+        }
+
+        .modal-content h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-content p {
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+            color: var(--font-color);
+        }
+
+        .modal-content label {
+            display: block;
+            text-align: left;
+            margin-bottom: 8px;
+            font-weight: 700;
+            color: var(--font-color);
+        }
+
+        .modal-content input[type="text"] {
+            width: calc(100% - 24px); /* Account for padding */
+            padding: 12px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .modal-content input[type="text"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+        }
+
+        #save-api-key-button {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        #save-api-key-button:hover {
+            background-color: var(--button-hover-bg);
+            transform: translateY(-1px);
+        }
+
+        #cancel-api-key-button {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        #cancel-api-key-button:hover {
+            background-color: #5a6268;
+            transform: translateY(-1px);
+        }
+
+        .api-key-status {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #28a745; /* Green for success */
+            display: none;
+        }
+        .api-key-status.error {
+            color: #dc3545; /* Red for error */
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 600px) {
+            header {
+                font-size: 1.5rem;
+            }
+            header .eagle-icon {
+                font-size: 1.8rem;
+            }
+            #settings-button {
+                font-size: 1.3rem;
+                right: 0.5rem;
+            }
+            #chat-container {
+                margin: 0.5rem;
+                padding: 1rem;
+            }
+            .message-bubble {
+                max-width: 95%;
+            }
+            .message-content {
+                padding: 0.7rem 1rem;
+                font-size: 0.9rem;
+            }
+            #input-area {
+                padding: 0.8rem;
+                gap: 8px;
+            }
+            #user-input {
+                padding: 0.7rem 1rem;
+                font-size: 0.9rem;
+                min-height: 40px;
+                max-height: 120px;
+            }
+            #send-button {
+                width: 40px;
+                height: 40px;
+                font-size: 1.3rem;
+            }
+            .modal-content {
+                padding: 20px;
+            }
+            .modal-content h2 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+    <!-- Importmap for Gemini SDK -->
+    <script type="importmap">
+        {
+            "imports": {
+                "@google/generative-ai": "https://esm.run/@google/generative-ai"
+            }
+        }
+    </script>
+</head>
+<body>
+    <header>
+        <span class="eagle-icon">🦅</span> Eagle AI Helper (독수리 AI 도우미)
+        <button id="settings-button" title="Settings (설정)">⚙️</button>
+    </header>
+
+    <div id="chat-container">
+        <!-- Chat messages will be appended here -->
+    </div>
+
+    <div id="loading-indicator">
+        Eagle is thinking... (독수리가 생각 중입니다...)
+    </div>
+
+    <div id="input-area">
+        <textarea id="user-input" placeholder="Ask Eagle anything in English or Korean... (영어나 한국어로 독수리에게 무엇이든 물어보세요...)" rows="1" disabled></textarea>
+        <button id="send-button" title="Send (전송)" disabled>➤</button>
+    </div>
+
+    <!-- API Key Input Modal -->
+    <div id="api-key-modal" class="modal">
+        <div class="modal-content">
+            <h2>API Key Settings (API 키 설정)</h2>
+            <p>
+                To use Eagle AI Helper, please enter your Google Gemini API Key.
+                You can get one from the <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio website</a>.
+                (독수리 AI 도우미를 사용하려면 Google Gemini API 키를 입력하세요.
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio 웹사이트</a>에서 발급받을 수 있습니다.)
+            </p>
+            <label for="api-key-input">Gemini API Key:</label>
+            <input type="text" id="api-key-input" placeholder="Enter your Gemini API Key here...">
+            <div class="api-key-status" id="api-key-status"></div>
+            <div class="modal-actions">
+                <button id="cancel-api-key-button">Cancel (취소)</button>
+                <button id="save-api-key-button">Save Key (키 저장)</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from '@google/generative-ai';
+
+        const API_KEY_STORAGE_KEY = 'geminiApiKey';
+        let genAI;
+        let model;
+        let chat; // The chat session instance
+
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendButton = document.getElementById('send-button');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const settingsButton = document.getElementById('settings-button');
+
+        const apiKeyModal = document.getElementById('api-key-modal');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const saveApiKeyButton = document.getElementById('save-api-key-button');
+        const cancelApiKeyButton = document.getElementById('cancel-api-key-button');
+        const apiKeyStatus = document.getElementById('api-key-status');
+
+        // Simple markdown to HTML conversion (basic support)
+        function formatMarkdown(markdownText) {
+            let html = markdownText
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>') // H3
+                .replace(/^## (.*$)/gim, '<h2>$1</h2>') // H2
+                .replace(/^# (.*$)/gim, '<h1>$1</h1>')   // H1
+                .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>') // Bold
+                .replace(/\*(.*?)\*/gim, '<em>$1</em>')   // Italic
+                .replace(/`([^`]+)`/gim, '<code>$1</code>') // Inline code
+                .replace(/```(\w+)?\n([\s\S]*?)\n```/gim, '<pre><code class="language-$1">$2</code></pre>') // Code blocks
+                .replace(/^- (.*$)/gim, '<li>$1</li>') // Unordered list items
+                .replace(/(\n<li>.*?<\/li>)+/gim, '<ul>$1</ul>') // Unordered lists
+                // This regex for ordered lists needs to be more robust or handled differently to avoid issues with ul/ol mixing
+                // For simplicity, we'll make a basic assumption that newlines between <li>s mean a list
+                .replace(/(^|\n)(\d+)\. (.*)/g, '$1<li>$3</li>') // Simple ordered list item
+                .replace(/(\n<li>.*?<\/li>)+/gim, (match) => {
+                    if (match.startsWith('\n<li>') && !match.includes('<ul>')) { // Try to detect if it's an OL and not part of UL
+                        return '<ol>' + match.trim() + '</ol>';
+                    }
+                    return match;
+                })
+                .replace(/\[(.*?)\]\((.*?)\)/gim, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>') // Links
+                .replace(/\n/g, '<br>'); // New lines
+
+            // Post-processing to clean up multiple <br> tags if not intended after block elements
+            html = html.replace(/<\/h\d><br>/g, '</h\d>');
+            html = html.replace(/<\/ul><br>/g, '</ul>');
+            html = html.replace(/<\/ol><br>/g, '</ol>');
+            html = html.replace(/<\/pre><br>/g, '</pre>');
+
+
+            return html;
+        }
+
+
+        // Adjust textarea height dynamically
+        function adjustTextareaHeight() {
+            userInput.style.height = 'auto'; // Reset height
+            userInput.style.height = userInput.scrollHeight + 'px'; // Set to scroll height
+            if (userInput.scrollHeight > parseInt(getComputedStyle(userInput).maxHeight)) {
+                userInput.style.overflowY = 'auto';
+            } else {
+                userInput.style.overflowY = 'hidden';
+            }
+        }
+
+        function addMessage(text, sender) {
+            const messageBubble = document.createElement('div');
+            messageBubble.classList.add('message-bubble', `${sender}-message`);
+
+            const messageContent = document.createElement('div');
+            messageContent.classList.add('message-content');
+            messageContent.innerHTML = formatMarkdown(text); // Use the markdown formatter
+
+            messageBubble.appendChild(messageContent);
+            chatContainer.appendChild(messageBubble);
+
+            // Scroll to the bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function enableChat(isEnabled) {
+            userInput.disabled = !isEnabled;
+            sendButton.disabled = !isEnabled;
+            if (isEnabled) {
+                userInput.focus();
+                apiKeyStatus.style.display = 'none'; // Hide status message if chat is enabled
+                // Add initial greeting only if it's the first time enabling or if chat is empty
+                if (chatContainer.children.length === 0) {
+                    addMessage(
+                        "Hello! I am **Eagle (독수리)**, your bilingual AI assistant. I'm here to help you with information, translation, creative writing, and more, in both **English and Korean**! Feel free to ask me anything. (안녕하세요! 저는 독수리, 여러분의 이중 언어 AI 도우미입니다. 영어와 한국어 모두로 정보, 번역, 창작 글쓰기 등 다양한 분야에서 여러분을 도와드릴 수 있습니다. 무엇이든 자유롭게 질문해주세요!)",
+                        'ai'
+                    );
+                }
+            } else {
+                addMessage("Please enter your API Key to start chatting. (대화를 시작하려면 API 키를 입력해주세요.)", 'ai');
+            }
+        }
+
+        function initGemini(apiKey) {
+            if (!apiKey || apiKey.length < 10) { // Basic validation
+                console.warn("Invalid API Key provided for Gemini initialization.");
+                genAI = null;
+                model = null;
+                chat = null;
+                enableChat(false);
+                return false;
+            }
+            try {
+                genAI = new GoogleGenerativeAI(apiKey);
+                model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" }); // Or "gemini-pro"
+                // Initialize a new chat session when the model is ready
+                chat = model.startChat({
+                    history: [
+                        {
+                            role: "user",
+                            parts: [{ text: "Hello, Eagle. Please introduce yourself briefly in both English and Korean. Make sure to emphasize your ability to help in both languages." }],
+                        },
+                        {
+                            role: "model",
+                            parts: [{ text: "Hello! I am **Eagle (독수리)**, your bilingual AI assistant. I'm here to help you with information, translation, creative writing, and more, in both **English and Korean**! Feel free to ask me anything." }],
+                        },
+                    ],
+                    generationConfig: {
+                        maxOutputTokens: 1000,
+                        temperature: 0.7,
+                        topP: 0.9,
+                        topK: 40,
+                    },
+                    systemInstruction: "You are Eagle (독수리), a helpful, bilingual AI assistant from Korea. Your primary goal is to assist users in both English and Korean. Be friendly, polite, and always confirm your ability to switch languages or understand queries in either English or Korean. Provide clear, concise, and helpful responses. When appropriate, offer responses in both languages or clarify which language the user prefers for a detailed answer. Maintain a respectful and professional demeanor.",
+                });
+                console.log("Gemini model initialized successfully.");
+                enableChat(true);
+                return true;
+            } catch (error) {
+                console.error("Failed to initialize Gemini model:", error);
+                genAI = null;
+                model = null;
+                chat = null;
+                enableChat(false);
+                return false;
+            }
+        }
+
+        async function sendMessage() {
+            const userMessage = userInput.value.trim();
+            if (!userMessage) return;
+
+            if (!model || !chat) {
+                addMessage("API Key is not set or invalid. Please configure it via the settings (⚙️) button.", 'ai');
+                return;
+            }
+
+            addMessage(userMessage, 'user');
+            userInput.value = '';
+            adjustTextareaHeight();
+
+            loadingIndicator.style.display = 'block';
+            sendButton.disabled = true;
+            userInput.disabled = true;
+
+            try {
+                const result = await chat.sendMessage(userMessage);
+                const response = await result.response;
+                const text = response.text();
+                addMessage(text, 'ai');
+
+            } catch (error) {
+                console.error("Error sending message to Gemini:", error);
+                addMessage(`Oops! Something went wrong. Please try again. (오류가 발생했습니다. 다시 시도해 주세요.) Error: ${error.message}`, 'ai');
+                if (error.message.includes('API key not valid')) {
+                    addMessage("It looks like your API key might be invalid. Please check it in the settings.", 'ai');
+                    // Optionally, trigger modal here: showApiKeyModal();
+                }
+            } finally {
+                loadingIndicator.style.display = 'none';
+                sendButton.disabled = false;
+                userInput.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        // --- API Key Modal Functions ---
+        function showApiKeyModal() {
+            apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE_KEY) || '';
+            apiKeyStatus.textContent = '';
+            apiKeyStatus.classList.remove('error');
+            apiKeyStatus.style.display = 'none';
+            apiKeyModal.style.display = 'flex';
+            apiKeyInput.focus();
+        }
+
+        function hideApiKeyModal() {
+            apiKeyModal.style.display = 'none';
+        }
+
+        function saveApiKey() {
+            const key = apiKeyInput.value.trim();
+            if (key) {
+                localStorage.setItem(API_KEY_STORAGE_KEY, key);
+                apiKeyStatus.textContent = 'API Key saved! Initializing AI...';
+                apiKeyStatus.classList.remove('error');
+                apiKeyStatus.style.display = 'block';
+                const success = initGemini(key);
+                if (success) {
+                    setTimeout(() => {
+                        hideApiKeyModal();
+                        addMessage("API Key successfully configured. Let's chat! (API 키가 성공적으로 설정되었습니다. 대화해볼까요!)", 'ai');
+                    }, 1500); // Give time for user to read status
+                } else {
+                    apiKeyStatus.textContent = 'Failed to initialize AI with this key. Please check it.';
+                    apiKeyStatus.classList.add('error');
+                    enableChat(false); // Keep chat disabled if key is bad
+                }
+            } else {
+                apiKeyStatus.textContent = 'Please enter a valid API Key.';
+                apiKeyStatus.classList.add('error');
+                apiKeyStatus.style.display = 'block';
+                enableChat(false);
+            }
+        }
+
+        // --- Event Listeners ---
+        settingsButton.addEventListener('click', showApiKeyModal);
+        saveApiKeyButton.addEventListener('click', saveApiKey);
+        cancelApiKeyButton.addEventListener('click', hideApiKeyModal);
+
+        userInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        });
+        userInput.addEventListener('input', adjustTextareaHeight);
+        sendButton.addEventListener('click', sendMessage);
+
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const storedApiKey = localStorage.getItem(API_KEY_STORAGE_KEY);
+            if (storedApiKey) {
+                const success = initGemini(storedApiKey);
+                if (success) {
+                    console.log("Using stored API Key.");
+                    // Initial greeting is now handled by enableChat(true)
+                } else {
+                    addMessage("Stored API Key is invalid or expired. Please enter a new one via settings.", 'ai');
+                    showApiKeyModal();
+                }
+            } else {
+                addMessage("Welcome! Please enter your Google Gemini API Key to start chatting. Click the settings (⚙️) button.", 'ai');
+                showApiKeyModal(); // Show modal on first run
+            }
+            adjustTextareaHeight();
+        });
+    </script>
+</body>
+</html>
